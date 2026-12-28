@@ -26,6 +26,7 @@ app.get('/data', (req, res) => {
 app.post('/submit', (req, res) => {
     console.log('Request body:', req.body);
     const data = {
+        id: Date.now(),
         name: req.body.name,
         city: req.body.city,
         people: parseInt(req.body.people),
@@ -48,6 +49,29 @@ app.post('/submit', (req, res) => {
 
     fs.writeFileSync(path.join(__dirname, 'database.json'), JSON.stringify(existingData, null, 2));
     res.json({ success: true, message: 'Data saved successfully!' });
+});
+
+app.delete('/data/:id', (req, res) => {
+    let existingData = [];
+    try {
+        const dbPath = path.join(__dirname, 'database.json');
+        if (fs.existsSync(dbPath)) {
+            const rawData = fs.readFileSync(dbPath, 'utf8');
+            existingData = JSON.parse(rawData);
+            if (!Array.isArray(existingData)) existingData = [];
+        }
+    } catch (e) {
+        existingData = [];
+    }
+    const id = parseInt(req.params.id, 10);
+    const filtered = existingData.filter(item => item.id !== id);
+    fs.writeFileSync(path.join(__dirname, 'database.json'), JSON.stringify(filtered, null, 2));
+    res.json({ success: true, message: 'Data deleted' });
+});
+
+app.delete('/data', (req, res) => {
+    fs.writeFileSync(path.join(__dirname, 'database.json'), JSON.stringify([], null, 2));
+    res.json({ success: true, message: 'All data deleted' });
 });
 
 app.listen(PORT, () => {

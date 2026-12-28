@@ -331,6 +331,7 @@
                 <button class="btn" onclick="exportData('csv')">Export CSV</button>
                 <button class="btn" onclick="exportData('excel')">Export Excel</button>
                 <button class="btn" onclick="exportData('pdf')">Export PDF</button>
+                <button class="btn btn-danger" onclick="deleteAllData()">Delete All</button>
             </div>
             <table>
                 <thead>
@@ -339,6 +340,7 @@
                         <th>City</th>
                         <th>People</th>
                         <th>Timestamp</th>
+                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="dataTableBody"></tbody>
@@ -386,17 +388,17 @@
                 const tbody = document.getElementById('dataTableBody');
                 tbody.innerHTML = '';
                 if (savedData.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">No data available</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">No data available</td></tr>';
                     return;
                 }
                 savedData.forEach(item => {
                     const row = document.createElement('tr');
                     const timestamp = new Date(item.timestamp).toLocaleString();
-                    row.innerHTML = `<td>${item.name}</td><td>${item.city}</td><td>${item.people}</td><td>${timestamp}</td>`;
+                    row.innerHTML = `<td>${item.name}</td><td>${item.city}</td><td>${item.people}</td><td>${timestamp}</td><td><button class="btn btn-sm btn-danger" onclick="deleteData(${item.id})">Delete</button></td>`;
                     tbody.appendChild(row);
                 });
             } catch (e) {
-                document.getElementById('dataTableBody').innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">Error loading data</td></tr>';
+                document.getElementById('dataTableBody').innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Error loading data</td></tr>';
             }
         }
 
@@ -516,6 +518,34 @@
 
         function closePopup() {
             document.getElementById('successPopup').style.display = 'none';
+        }
+
+        function deleteData(id) {
+            if (!confirm('Delete this data entry?')) return;
+            fetch(`/data/${id}`, { method: 'DELETE' })
+                .then(response => response.json())
+                .then(result => {
+                    loadSavedData();
+                    if (result.success) alert('Data deleted');
+                })
+                .catch(error => {
+                    console.error('Delete failed:', error);
+                    alert('Failed to delete data');
+                });
+        }
+
+        function deleteAllData() {
+            if (!confirm('Delete all saved data? This cannot be undone.')) return;
+            fetch('/data', { method: 'DELETE' })
+                .then(response => response.json())
+                .then(result => {
+                    loadSavedData();
+                    if (result.success) alert('All data deleted');
+                })
+                .catch(error => {
+                    console.error('Delete all failed:', error);
+                    alert('Failed to delete all data');
+                });
         }
     </script>
 </body>
