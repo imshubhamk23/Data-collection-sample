@@ -356,11 +356,12 @@
             label.textContent = 'Dark mode';
         }
         // Store preference in localStorage
-        localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+        localStorage.setItem('darkMode', document.body.classList.contains('dark') ? 'enabled' : 'disabled');
     }
 
     // Initialize from saved preference
-    if (localStorage.getItem('darkMode') === 'true') {
+    const savedMode = localStorage.getItem('darkMode');
+    if (savedMode === 'enabled') {
         document.body.classList.add('dark');
         document.getElementById('darkModeLabel').textContent = 'Light mode';
     }
