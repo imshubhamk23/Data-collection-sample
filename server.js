@@ -74,6 +74,39 @@ app.delete('/data', (req, res) => {
     res.json({ success: true, message: 'All data deleted' });
 });
 
+app.post('/import', (req, res) => {
+    const newData = req.body.data; // array of {name, city, people}
+    if (!Array.isArray(newData)) {
+        return res.json({ success: false, message: 'Invalid data format' });
+    }
+
+    let existingData = [];
+    try {
+        const dbPath = path.join(__dirname, 'database.json');
+        if (fs.existsSync(dbPath)) {
+            const rawData = fs.readFileSync(dbPath, 'utf8');
+            existingData = JSON.parse(rawData);
+            if (!Array.isArray(existingData)) existingData = [];
+        }
+    } catch (e) {
+        existingData = [];
+    }
+
+    // Assign new IDs and add timestamps
+    newData.forEach(item => {
+        existingData.push({
+            id: Date.now() + Math.random(),
+            name: item.name || '',
+            city: item.city || '',
+            people: parseInt(item.people) || 0,
+            timestamp: new Date().toISOString()
+        });
+    });
+
+    fs.writeFileSync(path.join(__dirname, 'database.json'), JSON.stringify(existingData, null, 2));
+    res.json({ success: true, message: `${newData.length} entries imported`, count: newData.length });
+});
+
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
 });
