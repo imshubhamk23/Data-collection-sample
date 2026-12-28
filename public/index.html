@@ -327,6 +327,11 @@
         <!-- Data Table -->
         <div id="dataTableSection" class="data-table-section" style="display: none;">
             <h2 style="margin-bottom: 20px; color: #333;">Saved Data</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+                <button class="btn" onclick="exportData('csv')">Export CSV</button>
+                <button class="btn" onclick="exportData('excel')">Export Excel</button>
+                <button class="btn" onclick="exportData('pdf')">Export PDF</button>
+            </div>
             <table>
                 <thead>
                     <tr>
@@ -372,17 +377,19 @@
             }
         }
 
+        let savedData = [];
+
         async function loadSavedData() {
             try {
                 const response = await fetch('/data');
-                const data = await response.json();
+                savedData = await response.json();
                 const tbody = document.getElementById('dataTableBody');
                 tbody.innerHTML = '';
-                if (data.length === 0) {
+                if (savedData.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">No data available</td></tr>';
                     return;
                 }
-                data.forEach(item => {
+                savedData.forEach(item => {
                     const row = document.createElement('tr');
                     const timestamp = new Date(item.timestamp).toLocaleString();
                     row.innerHTML = `<td>${item.name}</td><td>${item.city}</td><td>${item.people}</td><td>${timestamp}</td>`;
@@ -390,6 +397,79 @@
                 });
             } catch (e) {
                 document.getElementById('dataTableBody').innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">Error loading data</td></tr>';
+            }
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeCsv(value) {
+            const str = String(value);
+            if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+                return '"' + str.replace(/"/g, '""') + '"';
+            }
+            return str;
+        }
+
+        function exportData(type) {
+            if (savedData.length === 0) {
+                alert('No data to export');
+                return;
+            }
+            const headers = ['Name', 'City', 'People', 'Timestamp'];
+
+            if (type === 'csv') {
+                let csv = headers.join(',') + '\n';
+                savedData.forEach(item => {
+                    const row = [
+                        escapeCsv(item.name),
+                        escapeCsv(item.city),
+                        escapeCsv(item.people),
+                        escapeCsv(new Date(item.timestamp).toLocaleString())
+                    ].join(',');
+                    csv += row + '\n';
+                });
+                downloadFile(csv, 'saved-data.csv', 'text/csv');
+            } else if (type === 'excel') {
+                let html = '<html><head><meta charset="utf-8"><title>Saved Data</title></head><body>';
+                html += '<table border="1" cellspacing="0" cellpadding="5">';
+                html += '<tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>';
+                savedData.forEach(item => {
+                    html += '<tr>';
+                    html += '<td>' + item.name + '</td>';
+                    html += '<td>' + item.city + '</td>';
+                    html += '<td>' + item.people + '</td>';
+                    html += '<td>' + new Date(item.timestamp).toLocaleString() + '</td>';
+                    html += '</tr>';
+                });
+                html += '</table></body></html>';
+                downloadFile(html, 'saved-data.xls', 'application/vnd.ms-excel');
+            } else if (type === 'pdf') {
+                const win = window.open('', '_blank');
+                win.document.write('<html><head><title>Saved Data</title>');
+                win.document.write('<style>body{font-family:Arial,sans-serif;padding:20px;} table{border-collapse:collapse;width:100%;} th,td{border:1px solid #ccc;padding:8px;text-align:left;} th{background:#667eea;color:white;}</style>');
+                win.document.write('</head><body><h2>Saved Data</h2>');
+                win.document.write('<table><tr>' + headers.map(h => '<th>' + h + '</th>').join('') + '</tr>');
+                savedData.forEach(item => {
+                    win.document.write('<tr>');
+                    win.document.write('<td>' + item.name + '</td>');
+                    win.document.write('<td>' + item.city + '</td>');
+                    win.document.write('<td>' + item.people + '</td>');
+                    win.document.write('<td>' + new Date(item.timestamp).toLocaleString() + '</td>');
+                    win.document.write('</tr>');
+                });
+                win.document.write('</table>');
+                win.document.write('<script>window.onload=function(){window.print();};</script>');
+                win.document.close();
             }
         }
 
