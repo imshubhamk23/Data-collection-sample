@@ -19,15 +19,29 @@
             justify-content: center;
             align-items: center;
             padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        body.dark {
+            background: linear-gradient(135deg, #2a3a5e 0%, #1a2a4a 100%);
         }
 
         .container {
-            background: white;
+            background: var(--bg-color, white);
             border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
             overflow: hidden;
             width: 100%;
-            max-width: 450px;
+            max-width: 480px;
+            padding: 30px 25px;
+            transition: padding 0.3s, box-shadow 0.3s;
+        }
+
+        @media (min-width: 600px) {
+            .container {
+                max-width: 560px;
+                padding: 40px 35px;
+            }
         }
 
         .header {
@@ -243,7 +257,113 @@
             padding: 12px 24px;
         }
 
-        .login-form {
+        :root {
+            --bg-color: white;
+            --text-color: #333;
+        }
+
+        body.dark {
+            --bg-color: #2a3a5e;
+            --text-color: #f0f0f0;
+        }
+
+        body.dark .container {
+            --bg-color: #1a2a4a;
+        }
+
+        body.dark th {
+            --bg-color: #667eea;
+        }
+
+        body.dark thead {
+            background: #2a3a5e;
+        }
+
+        body.dark .nav-btn:not(.active) {
+            background: #1a2a4a;
+            color: #f0f0f0;
+            border-color: #3a5a8a;
+        }
+
+        body.dark .nav-btn:not(.active):hover {
+            background: #3a5a8a;
+        }
+
+        body.dark .success-popup-content {
+            background: #1a2a4a;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        body.dark .success-popup h2 {
+            color: #2e7d32;
+        }
+
+        body.dark .success-popup p {
+            color: #aaa;
+        }
+
+        body.dark input {
+            --bg-color: #2a3a5e;
+            border-color: #3a5a8a;
+            background: #1a2a4a;
+            color: #f0f0f0;
+        }
+
+        body.dark input:focus {
+            border-color: #667eea;
+            background: #2a3a5e;
+        }
+
+        body.dark .btn-secondary {
+            background: #5a6268;
+        }
+
+        body.dark .btn-secondary:hover {
+            background: #4a5258;
+        }
+
+        body.dark .success-popup .btn {
+            background: #667eea;
+            color: white;
+        }
+
+        body.dark .nav-tabs {
+            background: #1a2a4a;
+        }
+
+        body.dark .header {
+            --bg-color: #2a3a5e;
+        }
+
+        body.dark .header h1 {
+            color: #f0f0f0;
+        }
+
+        body.dark .header p {
+            color: #aaa;
+        }
+
+        body.dark .form-section {
+            --bg-color: #1a2a4a;
+        }
+
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark');
+        const label = document.getElementById('darkModeLabel');
+        if (document.body.classList.contains('dark')) {
+            label.textContent = 'Light mode';
+        } else {
+            label.textContent = 'Dark mode';
+        }
+        // Store preference in localStorage
+        localStorage.setItem('darkMode', document.body.classList.contains('dark'));
+    }
+
+    // Initialize from saved preference
+    if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark');
+        document.getElementById('darkModeLabel').textContent = 'Light mode';
+    }
             display: flex;
             flex-direction: column;
             gap: 20px;
@@ -278,6 +398,11 @@
             <div class="header">
                 <h1>Community Data</h1>
                 <p>Collect information about households in your community</p>
+                <div style="margin-top: 15px; padding: 10px; background: var(--bg-color, white); border-radius: 10px;">
+                    <button class="btn" onclick="toggleDarkMode()" style="padding: 6px 12px; font-size: 12px;">
+                        <span id="darkModeLabel">Dark mode</span>
+                    </button>
+                </div>
             </div>
             <div class="nav-tabs">
                 <button class="nav-btn active" onclick="showSection('home')">Home</button>
@@ -331,6 +456,8 @@
                 <button class="btn" onclick="exportData('csv')">Export CSV</button>
                 <button class="btn" onclick="exportData('excel')">Export Excel</button>
                 <button class="btn" onclick="exportData('pdf')">Export PDF</button>
+                <button class="btn" onclick="importCsvPrompt()">Import CSV</button>
+                <input type="text" id="searchInput" placeholder="Search by name, city..." style="padding: 10px 14px; border: 2px solid #e0e0e0; border-radius: 10px; font-size: 14px; background: #fafafa; width: 300px;" oninput="filterTable()">
                 <button class="btn btn-danger" onclick="deleteAllData()">Delete All</button>
             </div>
             <table>
@@ -397,6 +524,9 @@
                     row.innerHTML = `<td>${item.name}</td><td>${item.city}</td><td>${item.people}</td><td>${timestamp}</td><td><button class="btn btn-sm btn-danger" onclick="deleteData(${item.id})">Delete</button></td>`;
                     tbody.appendChild(row);
                 });
+
+                // Apply search filter after data loads
+                filterTable();
             } catch (e) {
                 document.getElementById('dataTableBody').innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">Error loading data</td></tr>';
             }
@@ -477,11 +607,44 @@
 
         document.getElementById('dataForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+
+            // Validation
+            const name = document.getElementById('name').value.trim();
+            const city = document.getElementById('city').value.trim();
+            const people = document.getElementById('people').value.trim();
+            let valid = true;
+
+            if (name === '') {
+                document.getElementById('name').style.borderColor = '#e74c3c';
+                valid = false;
+            } else {
+                document.getElementById('name').style.borderColor = '';
+            }
+
+            if (city === '') {
+                document.getElementById('city').style.borderColor = '#e74c3c';
+                valid = false;
+            } else {
+                document.getElementById('city').style.borderColor = '';
+            }
+
+            if (people === '' || isNaN(people) || Number(people) < 1) {
+                document.getElementById('people').style.borderColor = '#e74c3c';
+                valid = false;
+            } else {
+                document.getElementById('people').style.borderColor = '';
+            }
+
+            if (!valid) {
+                alert('Please fill in all fields correctly.');
+                return;
+            }
+
             const formData = new FormData(this);
             const data = {
                 name: formData.get('name'),
                 city: formData.get('city'),
-                people: formData.get('people')
+                people: parseInt(formData.get('people'))
             };
             try {
                 const response = await fetch('/submit', {
@@ -501,6 +664,13 @@
             }
         });
 
+        // Reset border colors when user starts typing
+        document.querySelectorAll('#dataForm input').forEach(input => {
+            input.addEventListener('input', function() {
+                this.style.borderColor = '';
+            });
+        });
+
         document.getElementById('adminLogin').addEventListener('submit', function(e) {
             e.preventDefault();
             const user = document.getElementById('adminUser').value;
@@ -518,6 +688,37 @@
 
         function closePopup() {
             document.getElementById('successPopup').style.display = 'none';
+        }
+
+        function filterTable() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#dataTableBody tr');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const name = row.cells[0].textContent.toLowerCase();
+                const city = row.cells[1].textContent.toLowerCase();
+                if (name.includes(term) || city.includes(term)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            // Show "no results" message if nothing matches
+            const existingMsg = document.getElementById('noResultsMsg');
+            if (visibleCount === 0 && savedData.length > 0) {
+                if (!existingMsg) {
+                    const tbody = document.getElementById('dataTableBody');
+                    const msgRow = document.createElement('tr');
+                    msgRow.id = 'noResultsMsg';
+                    msgRow.innerHTML = `<td colspan="5" style="text-align: center; color: #999; padding: 20px;">No matching records found</td>`;
+                    tbody.appendChild(msgRow);
+                }
+            } else if (existingMsg) {
+                existingMsg.remove();
+            }
         }
 
         function deleteData(id) {
@@ -545,6 +746,56 @@
                 .catch(error => {
                     console.error('Delete all failed:', error);
                     alert('Failed to delete all data');
+                });
+        }
+
+        function importCsvPrompt() {
+            const csvText = prompt('Paste CSV data (format: Name,City,People\\nAlice,Chicago,3\\nBob,NYC,2):');
+            if (!csvText) return;
+            importCsv(csvText);
+        }
+
+        function importCsv(csvText) {
+            const lines = csvText.trim().split('\\n');
+            const data = [];
+            // Skip header line if present, and parse each row
+            const startLine = lines[0].split(',').length === 3 ? 0 : 1;
+
+            for (let i = startLine; i < lines.length; i++) {
+                const cols = lines[i].split(',');
+                if (cols.length >= 3) {
+                    data.push({
+                        name: cols[0].trim(),
+                        city: cols[1].trim(),
+                        people: cols[2].trim()
+                    });
+                }
+            }
+
+            if (data.length === 0) {
+                alert('No valid data found in the CSV.');
+                return;
+            }
+
+            fetch('/import', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ data })
+            })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        loadSavedData();
+                        alert(`${result.count} entries imported successfully!`);
+                    } else {
+                        alert('Import failed: ' + result.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Import error:', error);
+                    alert('Error importing data');
                 });
         }
     </script>
