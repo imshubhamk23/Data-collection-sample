@@ -260,110 +260,19 @@
         :root {
             --bg-color: white;
             --text-color: #333;
+            --primary: #667eea;
         }
 
         body.dark {
-            --bg-color: #2a3a5e;
-            --text-color: #f0f0f0;
-        }
-
-        body.dark .container {
-            --bg-color: #1a2a4a;
-        }
-
-        body.dark th {
-            --bg-color: #667eea;
-        }
-
-        body.dark thead {
-            background: #2a3a5e;
-        }
-
-        body.dark .nav-btn:not(.active) {
-            background: #1a2a4a;
-            color: #f0f0f0;
-            border-color: #3a5a8a;
-        }
-
-        body.dark .nav-btn:not(.active):hover {
-            background: #3a5a8a;
-        }
-
-        body.dark .success-popup-content {
-            background: #1a2a4a;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-        }
-
-        body.dark .success-popup h2 {
-            color: #2e7d32;
-        }
-
-        body.dark .success-popup p {
-            color: #aaa;
-        }
-
-        body.dark input {
-            --bg-color: #2a3a5e;
-            border-color: #3a5a8a;
-            background: #1a2a4a;
-            color: #f0f0f0;
-        }
-
-        body.dark input:focus {
-            border-color: #667eea;
-            background: #2a3a5e;
-        }
-
-        body.dark .btn-secondary {
-            background: #5a6268;
-        }
-
-        body.dark .btn-secondary:hover {
-            background: #4a5258;
-        }
-
-        body.dark .success-popup .btn {
-            background: #667eea;
-            color: white;
-        }
-
-        body.dark .nav-tabs {
-            background: #1a2a4a;
-        }
-
-        body.dark .header {
-            --bg-color: #2a3a5e;
-        }
-
-        body.dark .header h1 {
-            color: #f0f0f0;
-        }
-
-        body.dark .header p {
-            color: #aaa;
-        }
-
-        body.dark .form-section {
-            --bg-color: #1a2a4a;
+            --bg-color: #121212;
+            --text-color: #f5f5f5;
+            --primary: #bb86fc;
         }
 
     function toggleDarkMode() {
-        document.body.classList.toggle('dark');
+        const enabled = document.body.classList.toggle('dark');
         const label = document.getElementById('darkModeLabel');
-        if (document.body.classList.contains('dark')) {
-            label.textContent = 'Light mode';
-        } else {
-            label.textContent = 'Dark mode';
-        }
-        // Store preference in localStorage
-        localStorage.setItem('darkMode', document.body.classList.contains('dark') ? 'enabled' : 'disabled');
-    }
-
-    // Initialize from saved preference
-    const savedMode = localStorage.getItem('darkMode');
-    if (savedMode === 'enabled') {
-        document.body.classList.add('dark');
-        document.getElementById('darkModeLabel').textContent = 'Light mode';
+        label.textContent = enabled ? 'Dark mode' : 'Light mode';
     }
             display: flex;
             flex-direction: column;
